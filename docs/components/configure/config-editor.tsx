@@ -55,9 +55,14 @@ function errorMessage(err: unknown): string {
 export function ConfigEditor() {
   const { apiEndpoint } = useSettings();
   const [config, setConfig] = useState<ReflexioConfig>(defaultConfig);
-  const [status, setStatus] = useState<Status>({ kind: "loading" });
+  const [rawStatus, setStatus] = useState<Status>({ kind: "loading" });
+  // The endpoint whose most recent fetch has settled. Until it matches the
+  // current endpoint, the editor holds another server's config and is busy.
+  const [settledUrl, setSettledUrl] = useState<string | null>(null);
 
   const baseUrl = useMemo(() => apiEndpoint.replace(/\/$/, ""), [apiEndpoint]);
+  const status: Status =
+    settledUrl === baseUrl ? rawStatus : { kind: "loading" };
 
   const fetchConfig = useCallback(async (): Promise<ReflexioConfig> => {
     const res = await fetch(`${baseUrl}/api/get_config`);
@@ -88,16 +93,18 @@ export function ConfigEditor() {
         if (cancelled) return;
         setConfig(loaded);
         setStatus({ kind: "idle" });
+        setSettledUrl(baseUrl);
       },
       (err: unknown) => {
         if (cancelled) return;
         setStatus({ kind: "error", message: errorMessage(err) });
+        setSettledUrl(baseUrl);
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [fetchConfig]);
+  }, [baseUrl, fetchConfig]);
 
   const save = useCallback(async () => {
     setStatus({ kind: "saving" });
