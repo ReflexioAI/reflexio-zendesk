@@ -78,9 +78,26 @@ export function ConfigEditor() {
     }
   }, [fetchConfig]);
 
+  // Initial and endpoint-change fetch. State is set only from the async
+  // callbacks (not synchronously in the effect), and a stale response from a
+  // previous endpoint is ignored.
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    fetchConfig().then(
+      (loaded) => {
+        if (cancelled) return;
+        setConfig(loaded);
+        setStatus({ kind: "idle" });
+      },
+      (err: unknown) => {
+        if (cancelled) return;
+        setStatus({ kind: "error", message: errorMessage(err) });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchConfig]);
 
   const save = useCallback(async () => {
     setStatus({ kind: "saving" });
