@@ -21,7 +21,11 @@ dependencies = [
     "anthropic>=0.72.0",
     "litellm>=1.80.11",
     "braintrust>=0.12.0",
-    "cryptography>=45.0.0",
+    # 51.0.0 rejected base64 Fernet keys/tokens with trailing bits or whitespace
+    # and refused MultiFernet generators (fixed in 51.0.1). The Braintrust
+    # connector builds a MultiFernet from env-supplied keys, so exclude only
+    # that release. Drop the exclusion once the floor passes 51.0.0.
+    "cryptography>=45.0.0,!=51.0.0",
     "python-jose>=3.3.0",
     "passlib>=1.7.4",
     "tenacity>=9.0.0",
