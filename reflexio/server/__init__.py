@@ -15,6 +15,19 @@ import openai.resources  # noqa: F401
 from reflexio.cli.env_loader import load_reflexio_env
 from reflexio.cli.paths import reflexio_home
 
+# Third-party loggers held at WARNING. openai 3 and huggingface-hub 2 send their
+# HTTP traffic through httpx2/httpcore2, which log under their own names.
+_NOISY_THIRD_PARTY_LOGGERS = (
+    "litellm",
+    "LiteLLM",
+    "httpx",
+    "httpcore",
+    "httpx2",
+    "httpcore2",
+    "openai",
+    "urllib3",
+)
+
 # Load environment variables using shared discovery logic
 load_reflexio_env()
 
@@ -222,7 +235,7 @@ if DEBUG_LOG_TO_CONSOLE:
     root_logger.setLevel(logging.DEBUG)  # Allow all levels; handlers filter
 
     # Suppress noisy third-party loggers by name
-    for _noisy in ("litellm", "LiteLLM", "httpx", "httpcore", "openai", "urllib3"):
+    for _noisy in _NOISY_THIRD_PARTY_LOGGERS:
         logging.getLogger(_noisy).setLevel(logging.WARNING)
 
     # Suppress known-noisy first-party loggers
@@ -256,7 +269,7 @@ else:
         logging.getLogger(_info_logger).setLevel(logging.INFO)
 
     # Keep noisy loggers quiet regardless of the above (mirror the debug branch).
-    for _noisy in ("litellm", "LiteLLM", "httpx", "httpcore", "openai", "urllib3"):
+    for _noisy in _NOISY_THIRD_PARTY_LOGGERS:
         logging.getLogger(_noisy).setLevel(logging.WARNING)
     logging.getLogger("reflexio.server.site_var.site_var_manager").setLevel(
         logging.ERROR
