@@ -126,12 +126,14 @@ declare module "openclaw/plugin-sdk/plugin-entry" {
     runtime: PluginRuntime;
     logger: PluginLogger;
     pluginConfig?: Record<string, unknown>;
-    registerTool: (tool: {
+    // `P` is the shape the tool's JSON-schema `parameters` describe; the host
+    // validates arguments against that schema before calling `execute`.
+    registerTool: <P extends Record<string, unknown> = Record<string, unknown>>(tool: {
       name: string;
       description: string;
       parameters: Record<string, unknown>;
       optional?: boolean;
-      execute: (id: string, params: Record<string, unknown>) => Promise<{
+      execute: (id: string, params: P) => Promise<{
         content: { type: string; text: string }[];
       }>;
     }) => void;

@@ -19,7 +19,7 @@ import {
   ttlSweepProfiles,
 } from "./hook/handler.ts";
 import { setupWorkspaceResources } from "./hook/setup.ts";
-import { writeProfile } from "./lib/write-profile.ts";
+import { writeProfile, type WriteProfileConfig } from "./lib/write-profile.ts";
 import { writePlaybook } from "./lib/write-playbook.ts";
 import { search } from "./lib/search.ts";
 import type { InferFn } from "./lib/openclaw-cli.ts";
@@ -28,6 +28,11 @@ import {
   prepareSimpleCompletionModelForAgent,
   completeWithPreparedSimpleCompletionModel,
 } from "openclaw/plugin-sdk/agent-runtime";
+
+type PluginConfig = {
+  dedup: WriteProfileConfig;
+  consolidation?: { threshold_hours?: number };
+};
 
 export default definePluginEntry({
   id: "reflexio-embedded",
@@ -164,10 +169,12 @@ export default definePluginEntry({
       }
     };
 
-    const config = api.pluginConfig ?? {
+    // The host fills `pluginConfig` from openclaw.plugin.json's configSchema
+    // defaults; the literal below covers a host that passes none.
+    const config = (api.pluginConfig ?? {
       dedup: { shallow_threshold: 0.4, top_k: 5 },
       consolidation: { threshold_hours: 24 },
-    };
+    }) as PluginConfig;
 
     /**
      * Resolve the agent's workspace directory.
